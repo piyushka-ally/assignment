@@ -1,0 +1,37 @@
+config {
+    type: "table",
+    schema: "silver",
+    name: "purchase_traffic_source_medium",
+    description: "Silver layer: This table denormalizes and cleans purchase events from the bronze layer. \
+      - Filters to only 'purchase' events. \
+      - Removes rows with deleted traffic source data. \
+      - Extracts and flattens relevant columns. \
+      - Adds 'purchased_item_count' field via UNNEST(items) for downstream aggregations. \
+      Data lineage: Depends on bronze/ga4_events. \
+    "
+}
+
+  -- Unnest and filter from bronze source
+SELECT
+  event_date,
+  traffic_source.medium AS traffic_source_medium,
+  user_pseudo_id,
+  (
+  SELECT
+    value.int_value
+  FROM
+    UNNEST(event_params)
+  WHERE
+    KEY = 'ga_session_id') AS ga_session_id,
+  event_value_in_usd,
+  (
+  SELECT
+    COUNT(*)
+  FROM
+    UNNEST(items)) AS purchased_item_count
+FROM
+  ${ref("events_*")}
+WHERE
+  event_name = 'purchase'
+  AND traffic_source.medium IS NOT NULL
+  AND traffic_source.medium != '(data deleted)'

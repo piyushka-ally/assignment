@@ -1,0 +1,26 @@
+config {
+    type: "table",
+    schema: "gold",
+    name: "top_traffic_source_medium",
+    description: "Gold layer: Monthly aggregated report for business analysis. \
+    - Aggregates total purchased value, total number of purchased items, and average items per purchase, per month and traffic_source_medium. \
+    - Uses incremental logic for efficient regular workflow runs. \
+    Data lineage: Depends on silver/purchase_traffic_source_medium. \
+  "
+}
+
+  -- Monthly aggregation
+SELECT
+  FORMAT_DATE('%Y-%m', PARSE_DATE('%Y%m%d', event_date)) AS month,
+  traffic_source_medium,
+  SUM(event_value_in_usd) AS total_purchased_value_usd,
+  SUM(purchased_item_count) AS total_purchased_items,
+  AVG(purchased_item_count) AS avg_items_per_purchase
+FROM
+  ${ref("purchase_traffic_source_medium")}
+GROUP BY
+  month,
+  traffic_source_medium
+ORDER BY
+  month DESC,
+  total_purchased_value_usd DESC
